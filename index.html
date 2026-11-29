@@ -191,6 +191,8 @@
 
   <button onclick="calcTotal()">1. Рассчитать общий поток</button>
 
+  <div id="res" class="res"></div>
+
   <div id="splitBlock">
     <div style="font-weight:bold;font-size:15px;margin-top:16px;color:var(--btn)">2. Распределение по лампам / линиям</div>
     <label>Что распределяем?</label>
@@ -219,7 +221,6 @@
     <button class="secondary" onclick="calcSplit()">2. Распределить поток</button>
   </div>
 
-  <div id="res" class="res"></div>
   <button id="saveBtn" class="save" onclick="saveResult()" style="display:none">💾 Сохранить результат в файл</button>
   <div id="journalBlock">
     <div class="log-header">
