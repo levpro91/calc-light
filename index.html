@@ -100,39 +100,19 @@
   </div>
 
   <main id="householdPanel">
-  <!-- Выбор единиц измерения -->
-  <label>Единицы измерения размеров</label>
-  <select id="unit" onchange="updateUnitPlaceholders()">
-    <option value="m">Метры (м)</option>
-    <option value="cm">Сантиметры (см)</option>
-  </select>
-
+  <div class="hint">Габариты помещения вводятся в сантиметрах. В расчётах они автоматически переводятся в метры.</div>
   <div class="flex">
-    <div><label id="label-a">Ширина A (м)</label><input id="a" type="number" step="0.1" placeholder="Например, 5.0"></div>
-    <div><label id="label-b">Длина B (м)</label><input id="b" type="number" step="0.1" placeholder="Например, 8.0"></div>
+    <div><label for="a">Ширина A (см)</label><input id="a" type="number" step="1" min="1" placeholder="Например, 500"></div>
+    <div><label for="b">Длина B (см)</label><input id="b" type="number" step="1" min="1" placeholder="Например, 800"></div>
   </div>
   <div class="flex">
-    <div><label id="label-h">Высота помещения H (м)</label><input id="h" type="number" step="0.1" placeholder="Например, 3.0"></div>
+    <div><label for="h">Высота помещения H (см)</label><input id="h" type="number" step="1" min="1" placeholder="Например, 300"></div>
     <div>
       <label>Освещённость E (лк)</label>
       <input id="E" type="number" step="10" min="1" max="700" placeholder="300">
       <div class="hint">Диапазон: 1–700 лк</div>
     </div>
   </div>
-  <label for="type">Тип светильника</label>
-  <select id="type">
-    <option value="potol">Потолочный</option>
-    <option value="podves">Подвесной</option>
-  </select>
-
-  <label for="fixtureDrop">Опуск светильника от потолка (м)</label>
-  <input id="fixtureDrop" type="number" min="0" step="0.05" value="0" disabled aria-describedby="fixtureDropHint">
-  <div class="hint" id="fixtureDropHint">Поле станет доступно после выбора подвесного светильника. Для потолочного светильника опуск принимается равным 0 м.</div>
-
-  <label for="workPlane">Рабочая плоскость от пола (м)</label>
-  <input id="workPlane" type="number" min="0" step="0.05" value="0.8">
-  <div class="hint">Значение задаётся в метрах независимо от выбранных единиц размеров комнаты. Для пола как рабочей поверхности укажи 0 м.</div>
-
   <label>Тип помещения (автоподстановка E)</label>
   <select id="roomType" onchange="applyRoomE()">
     <option value="">— выбери помещение —</option>
@@ -179,6 +159,22 @@
   </select>
   <div class="hint">Выбери помещение — калькулятор подставит среднее значение E. Можно поправить вручную.</div>
 
+  <label for="type">Тип светильника</label>
+  <select id="type">
+    <option value="potol">Потолочный</option>
+    <option value="podves">Подвесной</option>
+  </select>
+
+  <label for="fixtureDrop">Опуск светильника от потолка (м)</label>
+  <input id="fixtureDrop" type="number" min="0" step="0.05" value="0" disabled aria-describedby="fixtureDropHint">
+  <div class="hint" id="fixtureDropHint">Поле станет доступно после выбора подвесного светильника. Для потолочного светильника опуск принимается равным 0 м.</div>
+
+  <label for="workPlane">Рабочая плоскость от пола (м)</label>
+  <input id="workPlane" type="number" min="0" step="0.05" value="0">
+  <div class="hint">Значение задаётся в метрах. Для пола как рабочей поверхности укажи 0 м.</div>
+
+
+
   <label>Коэффициент отражения</label>
   <select id="refl"></select>
   <div class="reflection-help" role="note">
@@ -223,9 +219,8 @@
     <button class="secondary" onclick="calcSplit()">2. Распределить поток</button>
   </div>
 
-  <button id="saveBtn" class="save" onclick="saveResult()" style="display:none">💾 Сохранить результат в файл</button>
   <div id="res" class="res"></div>
-
+  <button id="saveBtn" class="save" onclick="saveResult()" style="display:none">💾 Сохранить результат в файл</button>
   <div id="journalBlock">
     <div class="log-header">
       <h3>📋 Журнал расчётов</h3>
@@ -315,25 +310,6 @@ selectType.addEventListener('change', () => {
 updateReflOptions();
 updateFixtureDropState();
 
-function updateUnitPlaceholders() {
-  const unit = document.getElementById('unit').value;
-  const isCm = unit === 'cm';
-  
-  document.getElementById('label-a').textContent = 'Ширина A ' + (isCm ? '(см)' : '(м)');
-  document.getElementById('label-b').textContent = 'Длина B ' + (isCm ? '(см)' : '(м)');
-  document.getElementById('label-h').textContent = 'Высота H ' + (isCm ? '(см)' : '(м)');
-
-  if (isCm) {
-    document.getElementById('a').placeholder = "Например, 500";
-    document.getElementById('b').placeholder = "Например, 800";
-    document.getElementById('h').placeholder = "Например, 300";
-  } else {
-    document.getElementById('a').placeholder = "Например, 5.0";
-    document.getElementById('b').placeholder = "Например, 8.0";
-    document.getElementById('h').placeholder = "Например, 3.0";
-  }
-}
-
 function applyRoomE() {
   const val = document.getElementById('roomType').value;
   if (val) document.getElementById('E').value = val;
@@ -360,11 +336,12 @@ function interp(x, xs, ys) {
   }
 }
 function calcTotal() {
-  const unit = document.getElementById('unit').value;
+  const unit = 'cm';
   let a = +document.getElementById('a').value;
   let b = +document.getElementById('b').value;
   let h = +document.getElementById('h').value;
   const E = +document.getElementById('E').value;
+  const roomType = document.getElementById('roomType').value;
   const workPlane = Number(document.getElementById('workPlane').value);
   const type = selectType.value;
   const fixtureDropInput = document.getElementById('fixtureDrop').value.trim();
@@ -406,11 +383,10 @@ function calcTotal() {
     return;
   }
 
-  if (unit === 'cm') {
-    a = a / 100;
-    b = b / 100;
-    h = h / 100;
-  }
+  // Размеры вводятся в сантиметрах; далее вся расчётная модель работает в метрах.
+  a = a / 100;
+  b = b / 100;
+  h = h / 100;
 
   const S = a * b;
   const hCalc = h - workPlane - fixtureDrop;
@@ -460,7 +436,7 @@ function calcTotal() {
     return;
   }
 
-  lastTotal = { a, b, h, hCalc, workPlane, fixtureDrop, E, type, refl, S, I, uoy, NC, unit };
+  lastTotal = { a, b, h, hCalc, workPlane, fixtureDrop, E, roomType, type, refl, S, I, uoy, NC, unit };
   lastSplit = null;
   
   resDiv.innerHTML = '<div class="total">Общий требуемый световой поток для помещения:<br><b>' + NC.toFixed(0) + ' лм</b></div>Площадь S = <b>' + S.toFixed(2) + ' м²</b><br>Расчётная высота над рабочей плоскостью = <b>' + hCalc.toFixed(2) + ' м</b><br>Индекс помещения I = <b>' + I.toFixed(2) + '</b><br>Коэффициент uoy = <b>' + uoy.toFixed(3) + '</b>';
@@ -601,7 +577,7 @@ try {
   journal = [];
 }
 function addToJournal(result) {
-  const isDuplicate = journal.some(item => item.a === result.a && item.b === result.b && item.h === result.h && item.workPlane === result.workPlane && item.fixtureDrop === result.fixtureDrop && item.E === result.E && item.type === result.type && item.refl === result.refl && item.lampCount === (result.splitInfo?.lampCount || null) && item.lineLength === (result.splitInfo?.lineLength || null) && item.lossPercent === (result.splitInfo?.lossPercent || 0));
+  const isDuplicate = journal.some(item => item.a === result.a && item.b === result.b && item.h === result.h && item.workPlane === result.workPlane && item.fixtureDrop === result.fixtureDrop && item.E === result.E && item.roomType === (result.roomType || '') && item.type === result.type && item.refl === result.refl && item.lampCount === (result.splitInfo?.lampCount || null) && item.lineLength === (result.splitInfo?.lineLength || null) && item.lossPercent === (result.splitInfo?.lossPercent || 0));
   if (isDuplicate) return;
   const newEntry = {
     id: Date.now(), date: new Date().toLocaleString('ru-RU'),
@@ -610,7 +586,8 @@ function addToJournal(result) {
     unit: result.unit,
     lossPercent: result.splitInfo?.lossPercent || 0, NC_effective: result.splitInfo?.NC_effective || result.NC,
     lampCount: result.splitInfo?.lampCount || null, perLamp: result.splitInfo?.perLamp || null,
-    lineLength: result.splitInfo?.lineLength || null, perMeter: result.splitInfo?.perMeter || null
+    lineLength: result.splitInfo?.lineLength || null, perMeter: result.splitInfo?.perMeter || null,
+    roomType: result.roomType || ''
   };
   journal.unshift(newEntry);
   if (journal.length > 20) journal.pop();
@@ -635,6 +612,7 @@ function renderJournal() {
       <button class="delete-btn" onclick="event.stopPropagation(); deleteEntry(${item.id})" title="Удалить">✕</button>
       <div class="log-date">${item.date}</div>
       <b>${dispA}×${dispB}×${dispH} ${unitLabel}</b> · ${item.E} лк · ${typeName}<br>
+      ${item.roomType ? `Помещение: ${document.querySelector(`#roomType option[value="${item.roomType}"]`)?.textContent || 'выбрано'}<br>` : ''}
       Требуемый поток: <b>${Math.round(item.NC)} лм</b><br>
       ${item.lossPercent > 0 ? `Потери ${item.lossPercent}% → с учётом: ${Math.round(item.NC_effective)} лм<br>` : ''}
       ${splitText}
@@ -646,12 +624,10 @@ function loadFromJournal(id) {
   const item = journal.find(x => x.id === id);
   if (!item) return;
   
-  document.getElementById('unit').value = item.unit || 'm';
-  updateUnitPlaceholders();
-  
-  document.getElementById('a').value = item.unit === 'cm' ? (item.a * 100).toFixed(1) : item.a;
-  document.getElementById('b').value = item.unit === 'cm' ? (item.b * 100).toFixed(1) : item.b;
-  document.getElementById('h').value = item.unit === 'cm' ? (item.h * 100).toFixed(1) : item.h;
+  document.getElementById('a').value = (item.a * 100).toFixed(0);
+  document.getElementById('b').value = (item.b * 100).toFixed(0);
+  document.getElementById('h').value = (item.h * 100).toFixed(0);
+  document.getElementById('roomType').value = item.roomType || '';
   document.getElementById('workPlane').value = item.workPlane ?? 0;
   document.getElementById('E').value = item.E;
   
@@ -827,7 +803,6 @@ function toggleTheme() {
   const saved = localStorage.getItem('theme');
   if (saved === 'dark') { document.body.classList.add('dark'); document.getElementById('themeBtn').textContent = '☀️'; }
   renderJournal();
-  updateUnitPlaceholders();
   
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
