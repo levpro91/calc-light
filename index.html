@@ -400,14 +400,19 @@ function calcTotal() {
     return;
   }
   const I = (a * b) / (hCalc * (a + b));
-  if (I < indices[0] || I > indices[indices.length - 1]) {
-    resDiv.textContent = `Индекс помещения I = ${I.toFixed(2)} находится за пределами таблицы (${indices[0].toFixed(1)}–${indices[indices.length - 1].toFixed(1)}). Расчёт остановлен: не следует автоматически подставлять крайний коэффициент.`;
-    saveBtn.style.display = 'none';
-    document.getElementById('splitBlock').style.display = 'none';
-    lastTotal = null;
-    lastSplit = null;
-    return;
-  }
+ if (I > indices[indices.length - 1]) {
+  resDiv.textContent = `Индекс помещения I = ${I.toFixed(2)} превышает максимальное значение таблицы ${indices[indices.length - 1].toFixed(1)}. Расчёт остановлен.`;
+  saveBtn.style.display = 'none';
+  document.getElementById('splitBlock').style.display = 'none';
+  lastTotal = null;
+  lastSplit = null;
+  return;
+}
+
+const calculationIndex = Math.max(I, indices[0]);
+const indexWarning = I < indices[0]
+  ? `<div class="filter">⚠️ <b>Внимание!</b><br>Фактический индекс помещения I = ${I.toFixed(2)} ниже минимального табличного значения ${indices[0].toFixed(1)}. Для расчёта использован коэффициент при индексе ${indices[0].toFixed(1)}.</div>`
+  : '';
   const uoyArray = data[type][refl];
   if (!uoyArray || uoyArray.length !== indices.length) {
     resDiv.textContent = 'Ошибка таблицы коэффициентов. Проверь данные расчёта.';
