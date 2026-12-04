@@ -422,7 +422,7 @@ const indexWarning = I < indices[0]
     lastSplit = null;
     return;
   }
-  const uoy = interp(I, indices, uoyArray);
+  const uoy = interp(calculationIndex, indices, uoyArray);
 
   if (!Number.isFinite(S) || !Number.isFinite(I) || !Number.isFinite(uoy) || uoy <= 0) {
     resDiv.textContent = 'Не удалось выполнить расчёт. Проверь размеры помещения.';
