@@ -270,7 +270,20 @@ function toggleSplitMode() {
 }
 function setLoss(v) {
   document.getElementById('lossPercent').value = v;
-  invalidateHouseholdResult('Параметры распределения изменены. Повторно выполни расчёт.');
+
+  // Не сбрасываем основной расчёт и не скрываем блок распределения.
+  // Если данные распределения уже заполнены — обновляем результат.
+  if (!lastTotal) return;
+
+  const mode = document.getElementById('splitMode').value;
+  const lampCount = document.getElementById('lampCount').value.trim();
+  const lineLength = document.getElementById('lineLength').value.trim();
+
+  const ready = mode === 'lamps'
+    ? Number.isInteger(Number(lampCount)) && Number(lampCount) > 0
+    : Number.isFinite(Number(lineLength)) && Number(lineLength) > 0;
+
+  if (ready) calcSplit();
 }
 function interp(x, xs, ys) {
   if (x < xs[0] || x > xs[xs.length - 1]) return NaN;
