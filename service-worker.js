@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-osveschenie-v22';
+const CACHE_NAME = 'calc-osveschenie-v30';
 const APP_SHELL = [
   './',
   './index.html',
