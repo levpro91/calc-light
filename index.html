@@ -99,6 +99,10 @@ body.light{color-scheme:light;--bg:#f2f6fa;--surface:#fff;--surface-2:#f6f9fc;--
   <input id="roomName" type="text" maxlength="100" placeholder="Например, Кухня — квартира № 12" autocomplete="off">
   <div class="hint">Это название будет отображаться в журнале расчётов. Если оставить поле пустым, подписью станет выбранный тип помещения.</div>
 
+  <label for="customerName">Заказчик / компания (необязательно)</label>
+  <input id="customerName" type="text" maxlength="120" placeholder="Например, ООО «Комфорт» или Иван Иванов" autocomplete="organization">
+  <div class="hint">Указанное имя попадёт в PDF-отчёт. Поле можно оставить пустым.</div>
+
   <label for="type">Тип светильника</label>
   <select id="type">
     <option value="potol">Потолочный</option>
@@ -161,12 +165,14 @@ body.light{color-scheme:light;--bg:#f2f6fa;--surface:#fff;--surface-2:#f6f9fc;--
     <button class="secondary" onclick="calcSplit()">2. Распределить поток</button>
   </div>
 
-  <button id="saveBtn" class="save" onclick="saveResult()" style="display:none">💾 Сохранить результат в файл</button>
+  <button id="saveBtn" class="save" onclick="saveResult()" style="display:none">💾 Сохранить результат в TXT</button>
+  <button id="savePdfBtn" class="secondary" onclick="downloadCurrentPdf()" style="display:none">📄 Сохранить результат в PDF</button>
   <div id="journalBlock">
     <div class="log-header">
       <h3>📋 Журнал расчётов</h3>
       <div class="log-actions">
-        <button class="download" onclick="downloadJournal()">⬇ Скачать всё</button>
+        <button class="download" onclick="downloadJournal()">⬇ Скачать всё (TXT)</button>
+        <button class="download" onclick="downloadJournalPdf()">📄 Весь журнал (PDF)</button>
         <button onclick="clearJournal()">🗑 Очистить</button>
       </div>
     </div>
@@ -289,12 +295,14 @@ function calcTotal() {
   const roomType = roomTypeSelect.value;
   const roomTypeLabel = roomTypeSelect.selectedOptions[0]?.textContent.trim() || '';
   const roomName = document.getElementById('roomName').value.trim();
+  const customerName = document.getElementById('customerName').value.trim();
   const workPlane = Number(document.getElementById('workPlane').value);
   const type = selectType.value;
   const fixtureDropInput = document.getElementById('fixtureDrop').value.trim();
   if (type === 'podves' && fixtureDropInput === '') {
     resDiv.textContent = 'Укажи опуск подвесного светильника от потолка. Если светильник почти вплотную к потолку, введи 0 м.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -308,6 +316,7 @@ function calcTotal() {
   if (values.some(value => !Number.isFinite(value))) {
     resDiv.textContent = 'Проверь введённые значения: используй только корректные числа.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -316,6 +325,7 @@ function calcTotal() {
   if ([a, b, h, E].some(value => value <= 0) || workPlane < 0 || fixtureDrop < 0) {
     resDiv.textContent = 'Размеры помещения и освещённость должны быть больше нуля; рабочая плоскость и опуск светильника не могут быть отрицательными.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -324,6 +334,7 @@ function calcTotal() {
   if (E > 700) {
     resDiv.textContent = 'Освещённость E не может быть больше 700 лк. Максимум — 700.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -340,6 +351,7 @@ function calcTotal() {
   if (hCalc <= 0) {
     resDiv.textContent = 'Расчётная высота должна быть больше нуля: высота комнаты минус рабочая плоскость и опуск светильника.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -349,6 +361,7 @@ function calcTotal() {
  if (I > indices[indices.length - 1]) {
   resDiv.textContent = `Индекс помещения I = ${I.toFixed(2)} превышает максимальное значение таблицы ${indices[indices.length - 1].toFixed(1)}. Расчёт остановлен.`;
   saveBtn.style.display = 'none';
+  document.getElementById('savePdfBtn').style.display = 'none';
   document.getElementById('splitBlock').style.display = 'none';
   lastTotal = null;
   lastSplit = null;
@@ -363,6 +376,7 @@ const indexWarning = I < indices[0]
   if (!uoyArray || uoyArray.length !== indices.length) {
     resDiv.textContent = 'Ошибка таблицы коэффициентов. Проверь данные расчёта.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -373,6 +387,7 @@ const indexWarning = I < indices[0]
   if (!Number.isFinite(S) || !Number.isFinite(I) || !Number.isFinite(uoy) || uoy <= 0) {
     resDiv.textContent = 'Не удалось выполнить расчёт. Проверь размеры помещения.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
@@ -382,19 +397,21 @@ const indexWarning = I < indices[0]
   if (!Number.isFinite(NC)) {
     resDiv.textContent = 'Результат выходит за допустимый числовой диапазон. Проверь размеры помещения.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     document.getElementById('splitBlock').style.display = 'none';
     lastTotal = null;
     lastSplit = null;
     return;
   }
 
-  lastTotal = { a, b, h, hCalc, workPlane, fixtureDrop, E, roomType, roomTypeLabel, roomName, type, refl, S, I, uoy, NC, unit, indexWarning, ...(restoreJournalId ? { journalId: restoreJournalId } : {}) };
+  lastTotal = { a, b, h, hCalc, workPlane, fixtureDrop, E, roomType, roomTypeLabel, roomName, customerName, type, refl, S, I, uoy, NC, unit, indexWarning, ...(restoreJournalId ? { journalId: restoreJournalId } : {}) };
   lastTotal.journalId = addToJournal(lastTotal);
   lastSplit = null;
   
   resDiv.innerHTML = '<div class="total">Общий требуемый световой поток для помещения:<br><b>' + NC.toFixed(0) + ' лм</b></div>Площадь S = <b>' + S.toFixed(2) + ' м²</b><br>Расчётная высота над рабочей плоскостью = <b>' + hCalc.toFixed(2) + ' м</b><br>Индекс помещения I = <b>' + I.toFixed(2) + '</b><br>Коэффициент uoy = <b>' + uoy.toFixed(3) + '</b>' + indexWarning;
   document.getElementById('splitBlock').style.display = 'block';
   saveBtn.style.display = 'block';
+  document.getElementById('savePdfBtn').style.display = 'block';
 }
 function calcSplit() {
   if (!lastTotal) {
@@ -412,6 +429,7 @@ function calcSplit() {
   if (!Number.isFinite(lossPercent) || lossPercent < 0 || lossPercent >= 100) {
     resDiv.textContent = 'Потери должны быть в диапазоне от 0 до 99%.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     lastSplit = null;
     return;
   }
@@ -427,6 +445,7 @@ function calcSplit() {
     if (!Number.isInteger(lampCount) || lampCount <= 0) {
       resDiv.textContent = 'Укажи корректное количество ламп: целое число больше нуля.';
       saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
       lastSplit = null;
       return;
     }
@@ -437,12 +456,14 @@ function calcSplit() {
     if (!Number.isFinite(lineLength) || lineLength <= 0) {
       resDiv.textContent = 'Укажи корректную длину световой линии: число больше нуля.';
       saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
       lastSplit = null;
       return;
     }
   } else {
     resDiv.textContent = 'Выбери способ распределения светового потока.';
     saveBtn.style.display = 'none';
+    document.getElementById('savePdfBtn').style.display = 'none';
     lastSplit = null;
     return;
   }
@@ -517,6 +538,7 @@ function calcSplit() {
   indexWarning + filterHtml + splitHtml;
 
   saveBtn.style.display = 'block';
+  document.getElementById('savePdfBtn').style.display = 'block';
 
   // Обновляем запись первого шага, добавляя данные распределения потока.
   lastSplit.journalId = addToJournal(lastSplit);
@@ -548,7 +570,7 @@ function addToJournal(result) {
     item.a === result.a && item.b === result.b && item.h === result.h &&
     item.workPlane === result.workPlane && item.fixtureDrop === result.fixtureDrop &&
     item.E === result.E && item.roomType === (result.roomType || '') &&
-    (item.roomName || '') === roomName && item.type === result.type && item.refl === result.refl &&
+    (item.roomName || '') === roomName && (item.customerName || '') === (result.customerName || '') && item.type === result.type && item.refl === result.refl &&
     item.lampCount === (result.splitInfo?.lampCount || null) &&
     item.lineLength === (result.splitInfo?.lineLength || null) &&
     item.lossPercent === (result.splitInfo?.lossPercent || 0)
@@ -559,7 +581,7 @@ function addToJournal(result) {
   const newEntry = {
     id: previous?.id || Date.now(),
     date: previous?.date || new Date().toLocaleString('ru-RU'),
-    roomName, roomTypeLabel: result.roomTypeLabel || '',
+    roomName, customerName: result.customerName || '', roomTypeLabel: result.roomTypeLabel || '',
     a: result.a, b: result.b, h: result.h, workPlane: result.workPlane,
     fixtureDrop: result.fixtureDrop, hCalc: result.hCalc, E: result.E,
     type: result.type, refl: result.refl, S: result.S, I: result.I,
@@ -604,7 +626,8 @@ function renderJournal() {
       ${item.lossPercent > 0 ? `Потери ${item.lossPercent}% → с учётом: ${Math.round(item.NC_effective)} лм<br>` : ''}
       ${splitText}
       <div class="log-item-actions">
-        <button class="save-entry-btn" onclick="event.stopPropagation(); downloadJournalEntry(${item.id})" title="Сохранить только этот расчёт">💾 Сохранить расчёт помещения</button>
+        <button class="save-entry-btn" onclick="event.stopPropagation(); downloadJournalEntry(${item.id})" title="Сохранить только этот расчёт в TXT">💾 Сохранить расчёт помещения (TXT)</button>
+        <button class="save-entry-btn" onclick="event.stopPropagation(); downloadJournalEntryPdf(${item.id})" title="Сохранить этот расчёт в PDF">📄 PDF</button>
       </div>
       <div class="load-hint">🔄 Нажмите на запись, чтобы загрузить расчёт</div>
     </div>`;
@@ -619,6 +642,7 @@ function loadFromJournal(id) {
   document.getElementById('h').value = (item.h * 100).toFixed(0);
   document.getElementById('roomType').value = item.roomType || '';
   document.getElementById('roomName').value = item.roomName || '';
+  document.getElementById('customerName').value = item.customerName || '';
   document.getElementById('workPlane').value = item.workPlane ?? 0;
   document.getElementById('E').value = item.E;
   
@@ -703,6 +727,7 @@ function formatJournalEntry(item, index) {
   const text = [];
   text.push(`--- Запись №${index + 1}: ${getJournalTitle(item)} (${item.date || 'дата не указана'}) ---`);
   text.push(`Название помещения / объекта: ${getJournalTitle(item)}`);
+  if (item.customerName) text.push(`Заказчик / компания: ${item.customerName}`);
   text.push(`Размеры: ${dispA} × ${dispB} × ${dispH} ${unitLabel} | Площадь: ${area.toFixed(2)} м²`);
   text.push(`Рабочая плоскость от пола: ${Number(item.workPlane ?? 0).toFixed(2)} м`);
   text.push(`Опуск светильника от потолка: ${Number(item.fixtureDrop ?? 0).toFixed(2)} м`);
@@ -758,6 +783,59 @@ function downloadJournalEntry(id) {
   const filename = 'raschet_' + safeFileName(title) + '_' + getDateStamp() + '.txt';
   createFileAndShare(text, filename, 'Расчёт: ' + title);
 }
+function buildPdfReport(items, title) {
+  const esc = value => escapeHtml(value ?? '');
+  const rows = items.map((item, index) => {
+    const typeName = item.type === 'potol' ? 'Потолочный' : 'Подвесной';
+    const reflName = reflLabels[item.refl] || item.refl || 'Не указан';
+    const unit = item.unit === 'cm' ? 'см' : 'м';
+    const a = item.unit === 'cm' ? (item.a * 100).toFixed(0) : item.a;
+    const b = item.unit === 'cm' ? (item.b * 100).toFixed(0) : item.b;
+    const h = item.unit === 'cm' ? (item.h * 100).toFixed(0) : item.h;
+    const area = Number(item.S ?? item.a * item.b);
+    const effective = Number(item.NC_effective ?? item.NC ?? 0);
+    return `<section class="report-entry"><h2>${esc(getJournalTitle(item))}</h2><p class="muted">Расчёт ${items.length > 1 ? (index + 1) + ' · ' : ''}${esc(item.date || new Date().toLocaleString('ru-RU'))}</p>
+      ${item.customerName ? `<p><b>Заказчик / компания:</b> ${esc(item.customerName)}</p>` : ''}
+      <h3>Исходные данные</h3><table><tbody>
+      <tr><th>Размеры помещения</th><td>${a} × ${b} × ${h} ${unit}</td></tr><tr><th>Площадь</th><td>${area.toFixed(2)} м²</td></tr>
+      <tr><th>Освещённость</th><td>${esc(item.E)} лк</td></tr><tr><th>Тип светильника</th><td>${typeName}</td></tr>
+      <tr><th>Рабочая плоскость от пола</th><td>${Number(item.workPlane ?? 0).toFixed(2)} м</td></tr>
+      <tr><th>Опуск светильника</th><td>${Number(item.fixtureDrop ?? 0).toFixed(2)} м</td></tr>
+      <tr><th>Расчётная высота</th><td>${Number(item.hCalc ?? (item.h - (item.workPlane ?? 0) - (item.fixtureDrop ?? 0))).toFixed(2)} м</td></tr>
+      <tr><th>Коэффициент отражения</th><td>${esc(reflName)}</td></tr></tbody></table>
+      <h3>Результаты расчёта</h3><div class="result">Требуемый световой поток<strong>${Number(item.NC ?? 0).toFixed(0)} лм</strong></div>
+      <table><tbody><tr><th>Индекс помещения I</th><td>${Number(item.I ?? 0).toFixed(2)}</td></tr><tr><th>Коэффициент использования uoy</th><td>${Number(item.uoy ?? 0).toFixed(3)}</td></tr>
+      ${Number(item.lossPercent) > 0 ? `<tr><th>Потери на фильтре</th><td>${Number(item.lossPercent).toFixed(0)}%</td></tr><tr><th>Поток с учётом потерь</th><td>${effective.toFixed(0)} лм</td></tr>` : ''}
+      ${item.lampCount ? `<tr><th>Распределение</th><td>${item.lampCount} ламп · ${Number(item.perLamp ?? 0).toFixed(0)} лм на лампу</td></tr>` : ''}
+      ${item.lineLength ? `<tr><th>Световая линия</th><td>${item.lineLength} м · ${Number(item.perMeter ?? 0).toFixed(0)} лм/м</td></tr>` : ''}</tbody></table></section>`;
+  }).join('');
+  const win = window.open('', '_blank');
+  if (!win) { alert('Браузер заблокировал окно отчёта. Разрешите всплывающие окна и повторите сохранение PDF.'); return; }
+  const generated = new Date().toLocaleString('ru-RU');
+  win.document.open();
+  win.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+    @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:13px/1.5 Arial,sans-serif;color:#17283a;margin:0}header{border-bottom:2px solid #159bb5;padding-bottom:12px;margin-bottom:22px}h1{font-size:23px;margin:0 0 5px}h2{font-size:19px;color:#087f98;margin:0 0 3px}h3{font-size:14px;margin:18px 0 7px;color:#087f98}.muted{color:#647b90;font-size:11px;margin:0 0 10px}.report-entry{break-inside:avoid-page;margin-bottom:28px}.report-entry+ .report-entry{break-before:page}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{text-align:left;padding:7px 9px;border:1px solid #d5e0e8}th{width:48%;background:#f1f6f9;font-weight:600}.result{padding:13px 15px;border-left:4px solid #159bb5;background:#edf8fa}.result strong{display:block;font-size:25px;color:#087f98;margin-top:3px}.foot{margin-top:24px;padding-top:8px;border-top:1px solid #d5e0e8;color:#71869b;font-size:10px}@media screen{body{max-width:850px;margin:24px auto;padding:24px}.print-action{position:sticky;top:8px;float:right;background:#159bb5;color:white;border:0;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer}}@media print{.print-action{display:none}}
+    </style></head><body><button class="print-action" onclick="window.print()">Сохранить в PDF / Печать</button><header><h1>Отчёт по расчёту освещения</h1><div>Сформирован: ${esc(generated)} · ${items.length} ${items.length === 1 ? 'помещение' : 'помещений'}</div></header>${rows}<div class="foot">Отчёт сформирован приложением «Расчёт освещения».</div><script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>`);
+  win.document.close();
+}
+function journalItemForPdf(item) {
+  return { ...item, roomName: item.roomName || '', roomTypeLabel: item.roomTypeLabel || '', unit: item.unit || 'cm' };
+}
+function downloadCurrentPdf() {
+  const result = lastSplit || lastTotal;
+  if (!result) return;
+  buildPdfReport([result], 'Расчёт освещения — ' + getJournalTitle(result));
+}
+function downloadJournalEntryPdf(id) {
+  const item = journal.find(entry => String(entry.id) === String(id));
+  if (!item) return;
+  buildPdfReport([journalItemForPdf(item)], 'Расчёт освещения — ' + getJournalTitle(item));
+}
+function downloadJournalPdf() {
+  if (!journal.length) return;
+  buildPdfReport(journal.map(journalItemForPdf), 'Журнал расчётов освещения');
+}
+
 function saveResult() {
   const r = lastSplit || lastTotal;
   if (!r) return;
@@ -772,7 +850,9 @@ function saveResult() {
   let text = '';
   text += '=== РЕЗУЛЬТАТ РАСЧЁТА ОСВЕЩЕНИЯ ===\n';
   text += 'Дата расчёта: ' + date + '\n';
-  text += 'Название помещения / объекта: ' + getJournalTitle(r) + '\n\n';
+  text += 'Название помещения / объекта: ' + getJournalTitle(r) + '\n';
+  if (r.customerName) text += 'Заказчик / компания: ' + r.customerName + '\n';
+  text += '\n';
   text += '--- ИСХОДНЫЕ ДАННЫЕ ---\n';
   text += 'Ширина a: ' + dispA + ' ' + unitLabel + '\nДлина b: ' + dispB + ' ' + unitLabel + '\nВысота помещения H: ' + dispH + ' ' + unitLabel + '\nРабочая плоскость от пола: ' + (r.workPlane ?? 0) + ' м\nОпуск светильника от потолка: ' + (r.fixtureDrop ?? 0) + ' м\nРасчётная высота над рабочей плоскостью: ' + (r.hCalc ?? r.h).toFixed(2) + ' м\nОсвещённость E: ' + r.E + ' лк\nТип светильника: ' + typeName + '\nКоэффициент отражения: ' + reflName + '\n\n';
   text += '--- РЕЗУЛЬТАТЫ ---\n';
@@ -802,6 +882,7 @@ function invalidateHouseholdResult(message = 'Исходные данные из
   lastTotal = null;
   lastSplit = null;
   saveBtn.style.display = 'none';
+  document.getElementById('savePdfBtn').style.display = 'none';
   document.getElementById('splitBlock').style.display = 'none';
   resDiv.textContent = message;
 }
