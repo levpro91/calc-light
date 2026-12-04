@@ -561,12 +561,13 @@ function calcSplit() {
   lastSplit = { ...lastTotal, splitInfo };
 
   resDiv.innerHTML =
-    '<div class="total">Общий требуемый световой поток для помещения:<br><b>' +
-    NC.toFixed(0) + ' лм</b></div>' +
-    'Площадь S = <b>' + S.toFixed(2) + ' м²</b><br>' +
-    'Расчётная высота над рабочей плоскостью = <b>' + hCalc.toFixed(2) + ' м</b><br>' +
-    'Индекс помещения I = <b>' + I.toFixed(2) + '</b><br>' +
-    'Коэффициент uoy = <b>' + uoy.toFixed(3) + '</b>' +
+  '<div class="total">Общий требуемый световой поток для помещения:<br><b>' +
+  NC.toFixed(0) + ' лм</b></div>' +
+  'Площадь S = <b>' + S.toFixed(2) + ' м²</b><br>' +
+  'Расчётная высота над рабочей плоскостью = <b>' + hCalc.toFixed(2) + ' м</b><br>' +
+  'Индекс помещения I = <b>' + I.toFixed(2) + '</b><br>' +
+  'Коэффициент uoy = <b>' + uoy.toFixed(3) + '</b>' +
+  indexWarning;
     filterHtml + splitHtml;
 
   saveBtn.style.display = 'block';
